@@ -1,0 +1,1 @@
+poetry run gunicorn SistemaGerenciamentoMontagens.wsgi:application
