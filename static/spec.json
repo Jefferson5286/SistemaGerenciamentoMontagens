@@ -1,0 +1,781 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sistema de gerenciamento de montagens",
+    "description": "Sistema de gerenciamento de montagens",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {"name": "Registro, Autenticação e usuário"},
+    {"name": "Administração de montadores"},
+    {"name": "Administração de contratantes"},
+    {"name": "Administração de serviços"},
+    {"name": "Serviços de Montadores"}
+  ],
+  "servers": [{"url": "https://127.0.0.1:8000/api"}],
+  "paths": {
+    "/registre/": {
+      "post": {
+        "tags": ["Registro, Autenticação e usuário"],
+        "description": "Registra um novo usuário no sistema",
+        "summary": "Registrar usuário",
+        "requestBody": {
+          "description": "Dados do usuário a ser cadastrado",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/WriteOnly:User"
+          }}}
+        },
+        "responses": {
+          "200": {
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:User"
+            }}},
+            "description": "Retorna os dados registrados no banco"
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "409": {"description": "Quando <email> passado já está no banco"}
+        }
+      }
+    },
+    "/login/": {
+      "post": {
+        "tags": ["Registro, Autenticação e usuário"],
+        "description": "Faz login na conta de um usuário com PR (Registro Profissional) e senha. O Token deve ser atualizado em até 7 dias, antes da sessão expirar.",
+        "summary": "Gerar token JWT",
+        "requestBody": {
+          "description": "Credenciais de autenticação",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/WriteOnly:Authentication"
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Retorna o token um autenticação válido por 7 dias",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/Base:Token"
+            }}}
+          },
+          "401": {"description": "Quand"}
+        }
+      }
+    },
+    "/refresh-token/": {
+      "put": {
+        "tags": ["Registro, Autenticação e usuário"],
+        "security": [{"bearerAuth": []}],
+        "summary": "Atualizar Token JWT",
+        "description": "Atualiza um token, baseado em um token válido. E coloca o token passado, em uma blacklist, impossibilitando o seu uso novamente.",
+        "responses": {
+          "200": {
+            "description": "Retorna um token atualizado",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/Base:Token"
+            }}}
+          },
+          "401": {"$ref": "#/components/responses/401"}
+        }
+      }
+    },
+    "/user/profile/": {
+      "get": {
+        "description": "Retorna os dados de um usuário",
+        "summary": "Pegar usuário",
+        "security": [{"bearerAuth": []}],
+        "tags": ["Registro, Autenticação e usuário"],
+        "parameters": [
+          {
+            "in": "query",
+            "description": "ID do usuário. Caso seja admin, se quiser pegar outro usuário, no lugar de se mesmo. Passe o parametro. Se não, deixe vazio",
+            "required": false,
+            "schema": {"type": "integer"},
+            "name": "user_id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:User"
+            }}},
+            "description": "Retorna um usuário"
+          },
+          "401": {"$ref": "#/components/responses/401"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+
+
+    "/admin/assemblers/update-status/{pk}/": {
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de montadores"],
+        "summary": "Atualizar aprovação de usuário",
+        "description": "Atualiza o status de aprovação do usuário. Funciona tanto para aprovar, quanto para remover a aprovação",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+    "/admin/assemblers/": {
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de montadores"],
+        "summary": "Listar montadores",
+        "description": "Lista todos os usuários que tem 'is_admin=False'",
+        "parameters": [
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/page_size"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Listagem dos montadores",
+            "content": {"application/json": {"schema": {"allOf": [
+                {"$ref": "#/components/schemas/Base:Listing"},
+                {"type": ["object"], "properties": {
+                  "results": {"type": "array", "items": {
+                    "$ref": "#/components/schemas/ReadOnly:User"
+                  }}
+                }}
+            ]}}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+
+
+    "/admin/contractors/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Listar contratantes",
+        "description": "Lista todos os contratantes relacionado a um Administrador",
+        "parameters": [
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/page_size"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Listagem de contratantes",
+            "content": {"application/json": {"schema": {
+              "allOf": [
+                {"$ref": "#/components/schemas/Base:Listing"},
+                {"type": "object", "properties": {
+                  "results": {"type": ["array"], "items": {
+                    "$ref": "#/components/schemas/ReadOnly:Contractor"
+                  }}
+                }}
+              ]
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      },
+      "post": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Criar contratante",
+        "description": "Cria um contratante, que será administrado pelo seu criador",
+        "requestBody": {
+          "description": "Dados do contratante a ser criado",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:Contractor"
+          }}}
+        },
+        "responses": {
+          "201": {
+            "description": "O contratante foi criado",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Contractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      }
+    },
+    "/admin/contractors/{pk}/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Detalhes de contratante",
+        "description": "Mostra os detalhes específicos de um  contratante",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "responses": {
+          "200": {
+            "description": "Detalhes de um contratante",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Contractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Atualizar contratante",
+        "description": "Atualiza um ou mais dados de um contratante. No corpo de requisição estão os atributos permitidos",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "requestBody": {
+          "description": "Campos permitidos para atualização",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:Contractor"
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Retorna um contratante com os dados atualizados",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Contractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "delete": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Deletar contratante",
+        "description": "Deleta um contratante, sem possibilidade de recuperação.",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+    "/admin/contractors/{parent}/subcontractors/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Listar subcontratantes",
+        "description": "Lista todos os subcontratantes de um contratante relacionado a um Administrador",
+        "parameters": [
+          {"$ref": "#/components/parameters/parent"},
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/page_size"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Listagem de subcontratantes",
+            "content": {"application/json": {"schema": {
+              "allOf": [
+                {"$ref": "#/components/schemas/Base:Listing"},
+                {"type": "object", "properties": {
+                  "results": {"type": ["array"], "items": {
+                    "$ref": "#/components/schemas/ReadOnly:SubContractor"
+                  }}
+                }}
+              ]
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      },
+      "post": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Criar subcontratante",
+        "description": "Cria um subcontratante para um contratante, que será administrado pelo seu criador",
+        "parameters": [{"$ref": "#/components/parameters/parent"}],
+        "requestBody": {
+          "description": "Dados do subcontratante a ser criado",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:SubContractor"
+          }}}
+        },
+        "responses": {
+          "201": {
+            "description": "O subcontratante foi criado",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:SubContractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      }
+    },
+    "/admin/contractors/{parent}/subcontractors/{pk}/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Detalhes de subcontratante",
+        "description": "Mostra os detalhes específicos de um subcontratante",
+        "parameters": [
+          {"$ref": "#/components/parameters/parent"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes de um subcontratante",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:SubContractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Atualizar subcontratante",
+        "description": "Atualiza um ou mais dados de um subcontratante de contratante. No corpo de requisição estão os atributos permitidos",
+        "parameters": [
+          {"$ref": "#/components/parameters/parent"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "requestBody": {
+          "description": "Campos permitidos para atualização",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:SubContractor"
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Retorna um subcontratante de contratante, com os dados atualizados",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:SubContractor"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "delete": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de contratantes"],
+        "summary": "Deletar subcontratante",
+        "description": "Deleta um subcontratante de um contratante, sem possibilidade de recuperação.",
+        "parameters": [
+          {"$ref": "#/components/parameters/parent"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+
+
+    "/admin/service/{contractor_id}/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de serviços"],
+        "summary": "Listar serviços",
+        "description": "Lista todos os serviços de um determinado contratante. É possível listar somente serviços sobe a administração de um administrador específico.",
+        "parameters": [
+          {"$ref": "#/components/parameters/contractor_id"},
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/page_size"},
+          {"$ref": "#/components/parameters/service_status"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Listagem de serviços",
+            "content": {"application/json": {"schema": {
+              "allOf": [
+                {"$ref": "#/components/schemas/Base:Listing"},
+                {"type": "object", "properties": {
+                  "results": {"type": ["array"], "items": {
+                    "$ref": "#/components/schemas/ReadOnly:Service"
+                  }}
+                }}
+              ]
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      },
+      "post": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de serviços"],
+        "summary": "Cadastrar serviço",
+        "description": "Cadastra um serviço de um determinado contratante.",
+        "parameters": [{"$ref": "#/components/parameters/contractor_id"}],
+        "requestBody": {
+          "description": "Dados do serviço cadastrado",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:Service"
+          }}}
+        },
+        "responses": {
+          "201": {
+            "description": "O serviço foi cadastrado",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Service"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"}
+        }
+      }
+    },
+    "/admin/service/{contractor_id}/{pk}/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de serviços"],
+        "summary": "Retorna um serviço",
+        "description": "Retorna um serviço de um determinado contratante.",
+        "parameters": [
+          {"$ref": "#/components/parameters/contractor_id"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhes de um serviço",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Service"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de serviços"],
+        "summary": "Atualizar um serviço",
+        "description": "Atualiza um ou mais campos de um serviço de um determinado contratante.",
+        "parameters": [
+          {"$ref": "#/components/parameters/contractor_id"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "requestBody": {
+          "description": "Campos permitidos para atualização",
+          "content": {"application/json": {"schema": {
+            "$ref": "#/components/schemas/Base:Service"
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Retorna um serviço com os dados atualizados",
+            "content": {"application/json": {"schema": {
+              "$ref": "#/components/schemas/ReadOnly:Service"
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      },
+      "delete": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Administração de serviços"],
+        "summary": "Deletar um serviço",
+        "description": "Deleta um serviço de um determinado contratante.",
+        "parameters": [
+          {"$ref": "#/components/parameters/contractor_id"},
+          {"$ref": "#/components/parameters/pk"}
+        ],
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+    "/admin/service/designate/{service_id}/": {
+      "post": {
+        "security": [{"bearerAuth": []}],
+        "summary": "Designar serviço",
+        "description": "Designa um serviço, para um montador cadastrado. O Montador a quem será desiguinado, deve ser passado no campo <assembler>, no corpo da requisição.",
+        "tags": ["Administração de serviços"],
+        "parameters": [{
+          "name": "service_id",
+          "in": "path",
+          "description": "id do serviço a ser designado",
+          "required": true,
+          "schema": {"type": ["integer"]}
+        }],
+        "requestBody": {"content": {"application/json": {"schema": {
+          "type": ["object"],
+          "properties": {"assembler": {"type": ["integer"]}}
+        }}}
+        },
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "400": {"$ref": "#/components/responses/400"},
+          "401": {"$ref": "#/components/responses/401"},
+          "403": {"$ref": "#/components/responses/403"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+
+    "/assemblers/services/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Serviços de Montadores"],
+        "summary": "Listar serviços",
+        "description": "Lista os serviços de um montador. É baseado no BearerToken",
+        "parameters": [
+          {"$ref": "#/components/parameters/service_status"},
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/page_size"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Listagem de serviços",
+            "content": {"application/json": {"schema": {"allOf": [
+              {"$ref": "#/components/schemas/Base:Listing"},
+              {"type": ["object"], "properties": {
+                  "results": {"type": ["array"], "items": {
+                    "$ref": "#/components/schemas/ReadOnly:Service"
+                  }}
+              }}
+            ]}}}
+          },
+          "401": {"$ref": "#/components/responses/401"}
+        }
+      }
+    },
+    "/assemblers/services/{pk}/": {
+      "get": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Serviços de Montadores"],
+        "summary": "Retorna serviço",
+        "description": "Retorna um serviço específico de um montador",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "responses": {
+          "200": {
+            "description": "Retorna um serviço",
+            "content": {"application/json": {
+              "schema": {"$ref": "#/components/schemas/ReadOnly:Service"}
+            }}
+          },
+          "401": {"$ref": "#/components/responses/401"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    },
+    "/assemblers/services/{pk}/finished/": {
+      "patch": {
+        "security": [{"bearerAuth": []}],
+        "tags": ["Serviços de Montadores"],
+        "summary": "Finalizar serviço",
+        "description": "Marca como concluido um serviço. Uso exclusibo para montadores",
+        "parameters": [{"$ref": "#/components/parameters/pk"}],
+        "responses": {
+          "204": {"$ref": "#/components/responses/204"},
+          "401": {"$ref": "#/components/responses/401"},
+          "404": {"$ref": "#/components/responses/404"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Base:Listing": {
+        "type": ["object"], "properties": {
+          "count": {"type": ["integer"]},
+          "next": {"type": ["string"]},
+          "previous": {"type": ["string"]}
+        }
+      },
+      "Base:User": {"allOf": [
+        {"type": ["object"], "properties": {
+          "name": {"type": ["string"]},
+          "email": {"type": ["string"]}
+        }},
+        {"$ref": "#/components/schemas/properties/Phone"}
+      ]},
+      "Base:Token": {"type": ["object"], "properties": {
+        "token": {"type": ["string"]}
+      }},
+
+      "Base:Contractor": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Name"},
+        {"$ref": "#/components/schemas/properties/Phone"}
+      ]},
+      "Base:SubContractor": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Name"},
+        {"$ref": "#/components/schemas/properties/Phone"}
+      ]},
+      "Base:Service": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Name"},
+        {"type": ["object"], "properties": {
+          "phone_list": {"type": ["array"], "items": {
+            "type": ["string"], "pattern": "^\\d{11}$"
+          }},
+          "id_by_contractor": {"type": "string"},
+          "address": {"type": "string"},
+          "purchased_in": {"type": "string", "format": "ISO-8601"},
+          "client_name": {"type": "string"},
+          "price": {"type": "float"},
+          "type": {"type": "string"},
+          "description": {"type": "string"},
+          "name": {"type": "string"},
+          "geo_location": {"type": "string"}
+        }}
+      ]},
+
+      "ReadOnly:Service": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Id"},
+        {"$ref": "#/components/schemas/Base:Service"},
+        {"type": "object", "properties": {
+          "assembler": {"type": "integer"},
+          "planned_for": {"type": "string", "format": "ISO-8601"},
+          "designed_in": {"type": "string", "format": "ISO-8601"}
+        }}
+      ]},
+      "ReadOnly:User": {"allOf": [
+          {"$ref": "#/components/schemas/properties/Id"},
+          {"$ref": "#/components/schemas/Base:User"},
+          {"$ref": "#/components/schemas/properties/ProfissionalRegistre"}
+      ]},
+      "ReadOnly:Contractor": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Id"},
+        {"type": ["object"], "properties": {"manager": {"type": ["integer"]}}},
+        {"$ref": "#/components/schemas/Base:Contractor"}
+      ]},
+      "ReadOnly:SubContractor": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Id"},
+        {"type": ["object"], "properties": {"parent": {"type": ["integer"]}}},
+        {"$ref": "#/components/schemas/Base:SubContractor"}
+      ]},
+
+
+      "WriteOnly:User": {"allOf": [
+        {"$ref": "#/components/schemas/properties/Password"},
+        {"$ref": "#/components/schemas/Base:User"}
+      ]},
+      "WriteOnly:Authentication": {"allOf": [
+        {"$ref": "#/components/schemas/properties/ProfissionalRegistre"},
+        {"$ref": "#/components/schemas/properties/Password"}
+      ]},
+      
+      "properties": {
+        "Id": {"type": ["object"], "properties": {
+          "id": {"type": ["integer"]}
+        }},
+        "Phone": {"type": ["object"], "properties": {
+          "phone": {"type": ["string"], "pattern": "^\\d{11}$"}
+        }},
+        "Password": {"type": ["object"], "properties": {
+          "password": {"type": ["string"]}
+        }},
+        "ProfissionalRegistre": {"type": ["object"], "properties": {
+          "pr": {"type": ["integer"]}
+        }},
+        "Name": {"type": ["object"], "properties": {
+          "name": {"type": ["string"]}
+        }}
+      }
+    },
+
+    "responses": {
+      "201": {"description": "O recurso foi criado"},
+      "204": {"description": "Processo realizado com sucesso"},
+
+      "400": {"description": "Dados inválidos"},
+      "401": {"description": "Token de autenticação é inválido"},
+      "403": {"description": "Está autenticado, mas o recurso não está disponível para seu usuário"},
+      "404": {"description": "O recurso buscado não foi encontrado"}
+    },
+
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+
+    "parameters": {
+      "parent": {
+        "in": "path",
+        "name": "parent",
+        "description": "ID do contratante",
+        "schema": {"type": ["integer"]},
+        "required": true
+      },
+      "pk": {
+        "description": "ID de um registro específico",
+        "in": "path",
+        "name": "pk",
+        "schema": {"type": ["integer"]},
+        "required": true
+      },
+      "pr": {
+        "description": "PR (Registro Profissional) de um usuário",
+        "in": "path",
+        "name": "pr",
+        "schema": {"type": ["string"]},
+        "required": true
+      },
+      "page": {
+        "description": "Qual página listar",
+        "in": "query",
+        "name": "page",
+        "schema": {"type": ["integer"]},
+        "required": false
+      },
+      "page_size": {
+        "description": "Tamanho da página",
+        "in": "query",
+        "name": "page_size",
+        "schema": {"type": ["integer"]},
+        "required": false
+      },
+      "service_status": {
+        "description": "Status do serviço",
+        "in": "query",
+        "name": "service_status",
+        "schema": {
+          "type": ["string"],
+          "enum": ["waiting", "pending", "completed"]
+        },
+        "required": false
+      },
+      "contractor_id": {
+        "name": "contractor_id",
+        "schema": {"type": ["integer"]},
+        "in": "path",
+        "description": "Id do contratante que deseja listar os serviços",
+        "required": true
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+.venv
+.http_tests
+.idea
+.env
+db.sqlite3
+poetry.lock
+*.pyc
