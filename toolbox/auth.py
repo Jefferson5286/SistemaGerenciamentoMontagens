@@ -38,7 +38,6 @@ class BearerAuthorization(BaseAuthentication):
             data = decode_token(parts[1])
             user = UserModel.objects.get(id=data['id'])
 
-
             if TokenBlackListModel.objects.filter(registre=data['reg']).exists():
                 raise UnauthorizedError
 

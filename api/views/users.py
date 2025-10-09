@@ -52,6 +52,7 @@ class ListUsers(ListAPIView):
 def create_access_token(request: Request):
     data = AuthSerializer(data=request.data)
     data.is_valid(raise_exception=True)
+
     try:
         user = UserModel.objects.get(pr=data.validated_data['pr'])
     except UserModel.DoesNotExist:
