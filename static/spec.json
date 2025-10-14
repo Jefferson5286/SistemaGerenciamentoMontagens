@@ -681,8 +681,6 @@
         {"type": ["object"], "properties": {"parent": {"type": ["integer"]}}},
         {"$ref": "#/components/schemas/Base:SubContractor"}
       ]},
-
-
       "WriteOnly:User": {"allOf": [
         {"$ref": "#/components/schemas/properties/Password"},
         {"$ref": "#/components/schemas/Base:User"}
