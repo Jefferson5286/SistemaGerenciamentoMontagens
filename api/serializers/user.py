@@ -15,6 +15,7 @@ class UserSerializer(serializers.Serializer):
     phone = serializers.CharField()
     pr = serializers.CharField(max_length=10, read_only=True)
     password = serializers.CharField(write_only=True)
+    is_admin = serializers.BooleanField(read_only=True)
 
     def create(self, validated_data):
         if not match(r'^\d{11}$', validated_data['phone']):

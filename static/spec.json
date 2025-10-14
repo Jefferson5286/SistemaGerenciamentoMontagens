@@ -12,9 +12,12 @@
     {"name": "Administração de serviços"},
     {"name": "Serviços de Montadores"}
   ],
-  "servers": [{"url": "https://127.0.0.1:8000/api"}],
+  "servers": [
+    {"url": "https://127.0.0.1:8000/api"},
+    {"url": "https://sistemagerenciamentomontagens.onrender.com/api"}
+  ],
   "paths": {
-    "/registre/": {
+    "/register/": {
       "post": {
         "tags": ["Registro, Autenticação e usuário"],
         "description": "Registra um novo usuário no sistema",
@@ -663,7 +666,10 @@
       "ReadOnly:User": {"allOf": [
           {"$ref": "#/components/schemas/properties/Id"},
           {"$ref": "#/components/schemas/Base:User"},
-          {"$ref": "#/components/schemas/properties/ProfissionalRegistre"}
+          {"$ref": "#/components/schemas/properties/ProfissionalRegistre"},
+          {"type": ["object"], "properties": {
+            "is_admin": {"type": ["boolean"]}
+          }}
       ]},
       "ReadOnly:Contractor": {"allOf": [
         {"$ref": "#/components/schemas/properties/Id"},
